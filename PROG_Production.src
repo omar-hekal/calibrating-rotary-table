@@ -1,0 +1,192 @@
+&PROG PROG_Production
+&ACCESS RVP
+&REL 1
+;================================================================
+; PROG_Production.src
+;
+; PURPOSE: Touch all 5 calibration plate peaks at multiple
+;          table rotation angles. Uses rotation axis (Cx,Cy,Cz)
+;          from calibrate_rotary.py and plate angular offset
+;          (PLATE_OFFSET) from calibrate_orientation.py.
+;
+; BEFORE RUNNING:
+;   Open PROG_Production.dat and fill:
+;     Cx, Cy, Cz       — from calibrate_rotary.py
+;     PLATE_OFFSET      — from calibrate_orientation.py
+;                         (update every time plate is remounted)
+;
+; SIGNALS — declared in $CONFIG.DAT (Expert level):
+;   SIGNAL TABLE_ANGLE_IN   $IN[1]  TO $IN[32]
+;   SIGNAL TABLE_ANGLE_OUT  $OUT[1] TO $OUT[32]
+;   SIGNAL AT_POSITION      $IN[33]
+;   SIGNAL TABLE_FAULT      $IN[34]
+;   SIGNAL MOVE_REQUEST     $OUT[33]
+;   SIGNAL CYCLE_ACTIVE     $OUT[34]
+;
+; ANGLE SCALING:
+;   All angles sent/received as INT32 scaled by x100.
+;   90.00 deg  →  integer 9000 on the wire.
+;
+; ANGLE STRATEGY:
+;   Robot sends commanded angle (e.g. 9000 for 90 deg).
+;   After table settles, robot reads back the ACTUAL angle
+;   the PLC achieved and uses THAT in the transform.
+;   This means any mechanical shift is automatically
+;   compensated — no hardcoded assumptions about position.
+;================================================================
+
+; ── Declarations ────────────────────────────────────────────────
+DECL INT    nPeak
+DECL INT    nAngle
+DECL INT    nAngleRaw        ; actual angle from PLC after settle (x100)
+DECL INT    nTargetRaw       ; commanded angle sent to PLC       (x100)
+DECL REAL   rTheta           ; effective angle = actual + PLATE_OFFSET [deg]
+DECL REAL   rTableDeg        ; actual table angle in degrees
+DECL REAL   rCosT
+DECL REAL   rSinT
+DECL REAL   rPx_w
+DECL REAL   rPy_w
+DECL REAL   rElapsed
+
+DECL E6POS  xHome
+DECL E6POS  xApproach
+DECL E6POS  xTouch
+
+; ── Init ────────────────────────────────────────────────────────
+INI
+
+$TOOL = TOOL_DATA[1]
+$BASE = $NULLFRAME
+
+; ── Signal robot active ─────────────────────────────────────────
+CYCLE_ACTIVE = TRUE
+
+; ── Go to safe home ─────────────────────────────────────────────
+xHome.X  = Cx
+xHome.Y  = Cy
+xHome.Z  = Cz + 250.0
+xHome.A  = 0.0
+xHome.B  = 0.0
+xHome.C  = 0.0
+xHome.E1 = 0.0
+xHome.E2 = 0.0
+xHome.E3 = 0.0
+xHome.E4 = 0.0
+xHome.E5 = 0.0
+xHome.E6 = 0.0
+
+$VEL.CP = rTransitSpeed / 1000.0
+PTP xHome
+
+; ════════════════════════════════════════════════════════════════
+; MAIN LOOP — iterate over each target angle
+; ════════════════════════════════════════════════════════════════
+FOR nAngle = 1 TO 4
+
+  ; ── 1. Send commanded angle to PLC and wait for settle ─────
+  ; Robot sends the nominal target (0, 90, 180, 270).
+  ; The PLC drives the table as close as it can.
+  ; The robot then reads back whatever angle was ACTUALLY
+  ; achieved and uses that — not the commanded value.
+  nTargetRaw      = ANGLE_LIST[nAngle] * 100
+  TABLE_ANGLE_OUT = nTargetRaw
+  MOVE_REQUEST    = TRUE
+
+  ; Wait for table to reach position
+  rElapsed = 0.0
+  REPEAT
+    WAIT SEC 0.1
+    rElapsed = rElapsed + 0.1
+
+    IF TABLE_FAULT THEN
+      MOVE_REQUEST = FALSE
+      CYCLE_ACTIVE = FALSE
+      HALT
+    ENDIF
+
+    IF rElapsed >= rWaitTimeout THEN
+      MOVE_REQUEST = FALSE
+      HALT
+    ENDIF
+
+    nAngleRaw = TABLE_ANGLE_IN
+
+  UNTIL ( AT_POSITION == TRUE \
+      AND ABS(nAngleRaw - nTargetRaw) <= rAngleTol * 100 )
+
+  MOVE_REQUEST = FALSE
+  WAIT SEC 0.3
+
+  ; ── 2. Read ACTUAL angle after full mechanical settle ──────
+  ; Read one final time after the settle delay.
+  ; This is the value used in the transform — not the
+  ; commanded angle. If the table stopped at 89.73 instead
+  ; of 90.00, the robot works with 89.73 automatically.
+  nAngleRaw = TABLE_ANGLE_IN
+  rTableDeg = nAngleRaw / 100.0
+  rTheta    = rTableDeg + PLATE_OFFSET
+
+  ; ── 3. Pre-compute sin/cos for actual effective angle ──────
+  rCosT = COS(rTheta)
+  rSinT = SIN(rTheta)
+
+  ; ── 4. Touch all 5 peaks ───────────────────────────────────
+  FOR nPeak = 1 TO 5
+
+    ; Rotate peak from plate frame to world frame using
+    ; the ACTUAL table angle — not the commanded angle
+    rPx_w = PEAK_X[nPeak] * rCosT - PEAK_Y[nPeak] * rSinT
+    rPy_w = PEAK_X[nPeak] * rSinT + PEAK_Y[nPeak] * rCosT
+
+    ; Approach point — clearance above peak tip
+    xApproach.X  = Cx + rPx_w
+    xApproach.Y  = Cy + rPy_w
+    xApproach.Z  = Cz + PEAK_Z[nPeak] + rClearance
+    xApproach.A  = 0.0
+    xApproach.B  = 0.0
+    xApproach.C  = 0.0
+    xApproach.E1 = 0.0
+    xApproach.E2 = 0.0
+    xApproach.E3 = 0.0
+    xApproach.E4 = 0.0
+    xApproach.E5 = 0.0
+    xApproach.E6 = 0.0
+
+    ; Touch point — exact peak tip + near offset
+    xTouch   = xApproach
+    xTouch.Z = Cz + PEAK_Z[nPeak] + rNearOffset
+
+    ; Move to approach height
+    $VEL.CP = rTransitSpeed / 1000.0
+    LIN xApproach C_DIS
+
+    ; Slow descent to tip — exact stop, no C_DIS
+    $VEL.CP = rTouchSpeed / 1000.0
+    LIN xTouch
+
+    WAIT SEC 0.3
+
+    ; Retract to approach height
+    $VEL.CP = rTouchSpeed / 1000.0
+    LIN xApproach C_DIS
+
+  ENDFOR
+
+  ; Return to home before next rotation
+  $VEL.CP = rTransitSpeed / 1000.0
+  LIN xHome C_DIS
+
+ENDFOR
+; ════════════════════════════════════════════════════════════════
+
+; Return table to zero
+nTargetRaw      = 0
+TABLE_ANGLE_OUT = 0
+MOVE_REQUEST    = TRUE
+WAIT FOR ( AT_POSITION == TRUE AND ABS(TABLE_ANGLE_IN) <= rAngleTol * 100 )
+MOVE_REQUEST    = FALSE
+
+CYCLE_ACTIVE = FALSE
+PTP xHome
+
+END

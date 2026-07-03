@@ -1,0 +1,111 @@
+&PROG PROG_Test
+&ACCESS RVP
+&REL 1
+;================================================================
+; PROG_Test.src
+;
+; PURPOSE: Test rotary table rotation only.
+;          Robot does NOT move at all.
+;          Use this to verify:
+;            1. PROFINET signals are working
+;            2. Table rotates on command from robot
+;            3. AT_POSITION and TABLE_FAULT signals are correct
+;
+; SIGNALS — declared in $CONFIG.DAT (Expert level):
+;   SIGNAL TABLE_ANGLE_IN   $IN[101]  TO $IN[132]
+;   SIGNAL TABLE_ANGLE_OUT  $OUT[101] TO $OUT[132]
+;   SIGNAL AT_POSITION      $IN[133]
+;   SIGNAL TABLE_FAULT      $IN[134]
+;   SIGNAL MOVE_REQUEST     $OUT[133]
+;   SIGNAL CYCLE_ACTIVE     $OUT[134]
+;
+; RUN IN: T1 mode — robot will not move
+;================================================================
+
+; ── Declarations ────────────────────────────────────────────────
+DECL INT   nAngle
+DECL INT   nTargetRaw
+DECL INT   nAngleRaw
+DECL REAL  rElapsed
+DECL REAL  rActualDeg
+
+; ── Init ────────────────────────────────────────────────────────
+INI
+
+; ── Signal robot active ─────────────────────────────────────────
+CYCLE_ACTIVE = TRUE
+
+; ════════════════════════════════════════════════════════════════
+; TEST LOOP — rotate table to 0, 90, 180, 270
+; ════════════════════════════════════════════════════════════════
+FOR nAngle = 1 TO 4
+
+  ; ── Step 1: send target angle to PLC ───────────────────────
+  nTargetRaw      = TEST_ANGLES[nAngle] * 100
+  TABLE_ANGLE_OUT = nTargetRaw
+  MOVE_REQUEST    = TRUE
+
+  ; ── Step 2: wait for table to reach position ───────────────
+  rElapsed = 0.0
+  REPEAT
+    WAIT SEC 0.1
+    rElapsed = rElapsed + 0.1
+
+    IF TABLE_FAULT THEN
+      MOVE_REQUEST = FALSE
+      CYCLE_ACTIVE = FALSE
+      HALT
+    ENDIF
+
+    IF rElapsed >= rTestTimeout THEN
+      MOVE_REQUEST = FALSE
+      CYCLE_ACTIVE = FALSE
+      HALT
+    ENDIF
+
+    nAngleRaw = TABLE_ANGLE_IN
+
+  UNTIL ( AT_POSITION == TRUE \
+      AND ABS(nAngleRaw - nTargetRaw) <= rTestAngleTol * 100 )
+
+  MOVE_REQUEST = FALSE
+
+  ; ── Step 3: settle and read actual angle ───────────────────
+  WAIT SEC 0.5
+  nAngleRaw  = TABLE_ANGLE_IN
+  rActualDeg = nAngleRaw / 100.0
+  ; Read rActualDeg on SmartPad to verify:
+  ; Menu -> Display -> Variable -> Single -> type "rActualDeg"
+
+  ; ── Step 4: pause at this position ─────────────────────────
+  WAIT SEC rDwellTime
+
+ENDFOR
+; ════════════════════════════════════════════════════════════════
+
+; ── Return table to zero ─────────────────────────────────────────
+nTargetRaw      = 0
+TABLE_ANGLE_OUT = 0
+MOVE_REQUEST    = TRUE
+
+rElapsed = 0.0
+REPEAT
+  WAIT SEC 0.1
+  rElapsed = rElapsed + 0.1
+  IF TABLE_FAULT THEN
+    MOVE_REQUEST = FALSE
+    CYCLE_ACTIVE = FALSE
+    HALT
+  ENDIF
+  IF rElapsed >= rTestTimeout THEN
+    MOVE_REQUEST = FALSE
+    CYCLE_ACTIVE = FALSE
+    HALT
+  ENDIF
+UNTIL ( AT_POSITION == TRUE \
+    AND ABS(TABLE_ANGLE_IN) <= rTestAngleTol * 100 )
+
+MOVE_REQUEST = FALSE
+CYCLE_ACTIVE = FALSE
+
+END

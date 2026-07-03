@@ -1,0 +1,22 @@
+&PROG PROG_Test
+&ACCESS RVP
+&REL 1
+;================================================================
+; PROG_Test.dat
+;================================================================
+
+DEFDAT PROG_Test
+
+; ── Test angles ─────────────────────────────────────────────────
+DECL REAL   TEST_ANGLES[4]
+TEST_ANGLES[1] =   0.0
+TEST_ANGLES[2] =  90.0
+TEST_ANGLES[3] = 180.0
+TEST_ANGLES[4] = 270.0
+
+; ── Test parameters ─────────────────────────────────────────────
+DECL REAL   rDwellTime    =   2.0   ; sec  pause at each angle
+DECL REAL   rTestAngleTol =   0.5   ; deg  acceptance window
+DECL REAL   rTestTimeout  =  30.0   ; sec  max wait per rotation
+
+ENDDAT
