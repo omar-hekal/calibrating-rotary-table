@@ -59,15 +59,15 @@ def _start_log():
 
 # TODO: UPDATE THESE VALUES WITH YOUR MEASUREMENTS AND ROTARY CALIBRATION RESULTS
 # From calibrate_rotary.py output — rotation axis in world frame
-Cx =  100.0    # TODO mm  <- replace
-Cy =  100.0    # TODO mm  <- replace
-Cz =  0.0    # TODO mm  <- replace
+Cx =  793.0213   # TODO mm  <- replace
+Cy =  245.7622    # TODO mm  <- replace
+Cz =  342.12    # TODO mm  <- replace
 
 # Table at 0°: touch P1 tip, read $POS_ACT
-P1_MEAS = (170.71,100.00,91.5)   # TODO (X, Y, Z) mm  <- replace
+P1_MEAS = (727.28, 219.44,437.93)   # TODO (X, Y, Z) mm  <- replace
 
 # Table at 0°: touch P2 tip, read $POS_ACT
-P2_MEAS = (100.00,57.57,78.5)   # TODO (X, Y, Z) mm  <- replace
+P2_MEAS = (777.92,282.67,422.78)   # TODO (X, Y, Z) mm  <- replace
 
 SHOW_PLOT       = True    # set False if matplotlib is not installed
 

@@ -1,36 +1,51 @@
-&PROG PROG_Production
 &ACCESS RVP
 &REL 1
-;================================================================
-; PROG_Production.dat
-;
-; All persistent variables for PROG_Production.src live here.
-; The controller reads this file at program load.
-;
-; ▼▼▼  EDIT THESE FOUR VALUES  ▼▼▼
-;   Cx, Cy, Cz    — from calibrate_rotary.py   (table axis)
-;   PLATE_OFFSET  — from calibrate_orientation.py (remount every time)
-;================================================================
-
+&PARAM TEMPLATE = C:\KRC\Roboter\Template\vorgabe
+&PARAM EDITMASK = *
 DEFDAT PROG_Production
 
+DECL REAL Cx = 793.02
+DECL REAL Cy = 245.76
+DECL REAL Cz = 342.12
+DECL REAL PLATE_OFFSET = 157.0366
 
 
-; ── Peak positions in plate frame ───────────────────────────────
-; From engineering drawing — do not change
-DECL REAL   PEAK_X[5]   = {50.0, 30.0, -60.0, 0.0, 0.0}
-DECL REAL   PEAK_Y[5]   = {50.0, -30.0, -10.0, 30.0, -70.0}
-DECL REAL   PEAK_Z[5]   = {91.5, 78.5, 71.5, 58.5, 48.0}
+; -- Peak positions in plate frame --------------------------------
+; From engineering drawing - do not change
+DECL REAL PEAK_X[5]
+PEAK_X[1]=50.0
+PEAK_X[2]=30.0
+PEAK_X[3]=-60.0
+PEAK_X[4]=0.0
+PEAK_X[5]=0.0
 
-; ── Target angles ───────────────────────────────────────────────
-DECL REAL   ANGLE_LIST[4] = {0.0, 90.0, 180.0, 270.0}
+DECL REAL PEAK_Y[5]
+PEAK_Y[1]=50.0
+PEAK_Y[2]=-30.0
+PEAK_Y[3]=-10.0
+PEAK_Y[4]=30.0
+PEAK_Y[5]=-70.0
 
-; ── Motion parameters ───────────────────────────────────────────
-DECL REAL   rTransitSpeed =  150.0   ; mm/s  between peaks
-DECL REAL   rTouchSpeed   =    5.0   ; mm/s  descent to tip
-DECL REAL   rClearance    =   30.0   ; mm    above each peak tip
-DECL REAL   rNearOffset   =   10.0   ; mm    above tip — TCP stops here, never touches (transit approach)
-DECL REAL   rAngleTol     =    0.2   ; deg   angle accept window
-DECL REAL   rWaitTimeout  =   30.0   ; sec   max wait for table
+DECL REAL PEAK_Z[5]
+PEAK_Z[1]=91.5
+PEAK_Z[2]=78.5
+PEAK_Z[3]=71.5
+PEAK_Z[4]=58.5
+PEAK_Z[5]=48.0
+
+; -- Target angles --------------------------------------------------
+DECL REAL ANGLE_LIST[4]
+ANGLE_LIST[1]=0.0
+ANGLE_LIST[2]=90.0
+ANGLE_LIST[3]=180.0
+ANGLE_LIST[4]=270.0
+
+; -- Motion parameters ------------------------------------------------
+DECL REAL rTransitSpeed = 150.0   ; mm/s  between peaks
+DECL REAL rTouchSpeed   =   5.0   ; mm/s  descent to tip
+DECL REAL rClearance    =  30.0   ; mm    above each peak tip
+DECL REAL rNearOffset   =  10.0   ; mm    above tip - TCP stops here, never touches (transit approach)
+DECL REAL rAngleTol     =   3.0   ; deg   angle accept window
+DECL REAL rWaitTimeout  =  30.0   ; sec   max wait for table
 
 ENDDAT

@@ -55,10 +55,10 @@ def _start_log():
 
 # TODO: UPDATE THESE VALUES WITH YOUR MEASUREMENTS
 MEASUREMENTS = [
-    (  0.0,   0.0,   0.0),   # TODO M1 — table at ~  0°   <- replace with your values 
-    (  -50.0,   50.0,   0.0),   # TODO M2 — table at ~ 90°   <- replace with your values
-    ( -100.0,   0.0,   0.0),   # TODO M3 — table at ~180°   <- replace with your values
-    (  -50.0,  -50.0,   0.0),   # TODO M4 — table at ~270°   <- replace with your values
+    (  727.28,   219.44,   437.93),   # TODO M1 — table at ~  0°   <- replace with your values 
+    (  824.10,   181.97,   436.06),   # TODO M2 — table at ~ 90°   <- replace with your values
+    ( 857.21,   275.67,   434.53),   # TODO M3 — table at ~180°   <- replace with your values
+    (  762.78,  309.96,   433.94),   # TODO M4 — table at ~270°   <- replace with your values
 ]
 
 SHOW_PLOT = True   # set False if matplotlib is not installed
