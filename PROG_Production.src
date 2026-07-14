@@ -62,21 +62,20 @@ CYCLE_ACTIVE = TRUE
 newHome = $POS_ACT
 ;newHome.Z = newHome.Z + 250
 ; â”€â”€ Go to safe home â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-newHome.X  = Cx
-newHome.Y  = Cy
-newHome.Z  = Cz + 250.0
-newHome.A  = 145.70
-newHome.B  = 4.93
-newHome.C  = 174.59
-;newHome.E1 = 0.0
-;newHome.E2 = 0.0
-;newHome.E3 = 0.0
-;newHome.E4 = 0.0
-;newHome.E5 = 0.0
-;newHome.E6 = 0.0
 
 $VEL.CP = rTransitSpeed / 1000.0
-PTP newHome
+
+newHome.X  = Cx
+LIN newHome
+WAIT SEC 0
+newHome.Y  = Cy
+LIN newHome
+WAIT SEC 0
+newHome.Z  = Cz + 250.0
+LIN newHome
+WAIT SEC 0
+
+
 
 ; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 ; MAIN LOOP â€” iterate over each target angle
@@ -136,30 +135,30 @@ FOR nAngle = 1 TO 4
     ; the ACTUAL table angle â€” not the commanded angle
     rPx_w = PEAK_X[nPeak] * rCosT - PEAK_Y[nPeak] * rSinT
     rPy_w = PEAK_X[nPeak] * rSinT + PEAK_Y[nPeak] * rCosT
-
+    
+    xApproach = $POS_ACT
     ; Approach point â€” clearance above peak tip
+    $VEL.CP = rTransitSpeed / 1000.0
+    
     xApproach.X  = Cx + rPx_w
+    LIN xApproach
+    WAIT SEC 0
     xApproach.Y  = Cy + rPy_w
+    LIN xApproach
+    WAIT SEC 0
     xApproach.Z  = Cz + PEAK_Z[nPeak] + rClearance
-    xApproach.A  = 0.0
-    xApproach.B  = 0.0
-    xApproach.C  = 0.0
-    xApproach.E1 = 0.0
-    xApproach.E2 = 0.0
-    xApproach.E3 = 0.0
-    xApproach.E4 = 0.0
-    xApproach.E5 = 0.0
-    xApproach.E6 = 0.0
+    LIN xApproach
+    WAIT SEC 0
 
     ; Touch point â€” exact peak tip + near offset
-    xTouch   = xApproach
-    xTouch.Z = Cz + PEAK_Z[nPeak] + rNearOffset
-
+    
     ; Move to approach height
-    $VEL.CP = rTransitSpeed / 1000.0
-    LIN xApproach C_DIS
+    ;$VEL.CP = rTransitSpeed / 1000.0
+    ;LIN xApproach C_DIS
 
     ; Slow descent to tip â€” exact stop, no C_DIS
+    xTouch   = $POS_ACT
+    xTouch.Z = Cz + PEAK_Z[nPeak] + rNearOffset
     $VEL.CP = rTouchSpeed / 1000.0
     LIN xTouch
 
@@ -173,20 +172,28 @@ FOR nAngle = 1 TO 4
 
   ; Return to home before next rotation
   $VEL.CP = rTransitSpeed / 1000.0
-  LIN newHome C_DIS
+  newHome.X  = Cx
+  LIN newHome
+  WAIT SEC 0
+  newHome.Y  = Cy
+  LIN newHome
+  WAIT SEC 0
+  newHome.Z  = Cz + 250.0
+  LIN newHome
+  WAIT SEC 0
+
 
 ENDFOR
 ; â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
 ; Return table to zero
 nTargetRaw      = 0
-TABLE_ANGLE_OUT = 0
+TABLE_ANGLE_OUT = SWAP_INT32(ANGLE_LIST[2] * 100)
 MOVE_REQUEST    = TRUE
 WAIT FOR ( AT_POSITION == TRUE) AND (ABS(SWAP_INT32(TABLE_ANGLE_IN)) <= rAngleTol * 100 )
 MOVE_REQUEST    = FALSE
 
 CYCLE_ACTIVE = FALSE
-PTP newHome
 
 END
 
